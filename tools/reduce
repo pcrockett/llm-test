@@ -1,0 +1,34 @@
+#!/usr/bin/env -S -- nu --stdin
+
+def main [] {
+  let payload = $in | from json
+  let op = match $payload.op {
+    "+" => { ({|a, acc| $acc + $a}) }
+    "-" => { ({|a, acc| $acc - $a}) }
+    "*" => { ({|a, acc| $acc * $a}) }
+    "/" => { ({|a, acc| $acc / $a}) }
+    $x => { error make {msg: $"Unrecognized operation: '($x)'"} }
+  }
+  $payload.input | reduce $op | print
+}
+
+def "main discover" [] {
+  {
+    description: "Add, subtract, multiply, or divide numbers in a list"
+    parameters: {
+      type: "object"
+      properties: {
+        op: {
+          type: "string"
+          enum: ["+" "-" "*" "/"]
+          description: "The math operation to perform on the input"
+        }
+        input: {
+          type: "array"
+          items: { type: "number" }
+        }
+      }
+      required: [ op input ]
+    }
+  } | to json --raw | print
+}

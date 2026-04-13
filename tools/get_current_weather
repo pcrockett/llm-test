@@ -7,15 +7,15 @@ def main [] {
 
 def "main discover" [] {
   {
-    description: "Get the current weather for a location",
+    description: "Get the current weather for a location"
     parameters: {
-      type: "object",
+      type: "object"
       properties: {
         location: {
-          type: "string",
+          type: "string"
           description: "The location to get the weather for, e.g. San Francisco, CA"
         }
-      },
+      }
       required: [ location ]
     }
   } | to json --raw | print

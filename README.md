@@ -1,13 +1,50 @@
-PoC works. example:
+example:
 
 ```bash
-export OLLAMA_HOST="http://<host_ip>:11434"
-./main.nu "would you say the weather is currently nicer in berlin, or tulsa?"
+./main.nu "What is the average temperature across Berlin, Munich, Hamburg, Frankfurt?
+**DO NOT** perform any math on your own. Instead use the 'reduce' tool for all math."
 ```
 
-response should look something like:
+generates output something like this:
 
-> Both locations are currently cloudy.
-> 
-> Tulsa is warmer at 22°C, while Berlin is at 7°C. Which one is "nicer" really depends
-> on your personal preference for temperature!
+```plaintext
+Processing...
+Calling `get_current_weather` with arguments:
+{
+  "location": "Berlin"
+}
+Calling `get_current_weather` with arguments:
+{
+  "location": "Munich"
+}
+Calling `get_current_weather` with arguments:
+{
+  "location": "Hamburg"
+}
+Calling `get_current_weather` with arguments:
+{
+  "location": "Frankfurt"
+}
+Processing...
+Calling `reduce` with arguments:
+{
+  "input": [
+    14,
+    9,
+    9,
+    10
+  ],
+  "op": "+"
+}
+Processing...
+Calling `reduce` with arguments:
+{
+  "input": [
+    42,
+    4
+  ],
+  "op": "/"
+}
+Processing...
+The average temperature across Berlin, Munich, Hamburg, and Frankfurt is 10.5°C.
+```

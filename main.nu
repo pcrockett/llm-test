@@ -39,6 +39,12 @@ def main [prompt?: string]: nothing -> nothing {
 
     let finished = $response.done and ($tool_calls | is-empty)
     if ($finished) {
+      if ($prompt | is-not-empty) {
+        # user provided a prompt at the CLI; non-interactive use case. we're done.
+        exit 0
+      }
+
+      # user is expecting an interactive chat
       let prompt = prompt user
       $context = (
         $context | append { role: "user", content: $prompt }
