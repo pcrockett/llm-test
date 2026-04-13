@@ -7,6 +7,7 @@ let TOOLS_DIR = $THIS_DIR | path join tools
 def main [prompt: string]: nothing -> nothing {
   let tools = (
     ls $TOOLS_DIR
+    | where { $in.type == "file" }
     | each {|file|
       {
         name: ($file.name | path basename)
@@ -41,13 +42,8 @@ def main [prompt: string]: nothing -> nothing {
     tools: $tool_manifests
   }
 
-  "INITIAL PAYLOAD" | print
-  $payload | table --expand | print
-
+  "Sending query..." | print
   let initial_response = $payload | post-chat
-
-  "INITIAL RESPONSE" | print
-  $initial_response | table --expand | print
 
   if ($initial_response.message.content | is-not-empty) {
     $initial_response.message.content | print
@@ -55,10 +51,12 @@ def main [prompt: string]: nothing -> nothing {
   }
 
   if ($initial_response.message.tool_calls | is-empty) {
-    $initial_response | table --expand
+    "Got response without content or tool calls" | print
+    $initial_response | table --expand | print
     return
   }
 
+  "Calling tools..." | print
   let tool_results = (
     $initial_response.message.tool_calls | each { call-tool $tools }
   )
@@ -78,9 +76,7 @@ def main [prompt: string]: nothing -> nothing {
     tools: $tool_manifests
   }
 
-  "NEW PAYLOAD" | print
-  $new_payload | table --expand | print
-
+  "Sending tool results back..." | print
   $new_payload | post-chat | get message.content | print
 }
 
