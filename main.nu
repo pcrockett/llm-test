@@ -1,11 +1,48 @@
 #!/usr/bin/env nu
 
 const ME = path self
+const MODEL = "gemma4:e2b-32k"
 let THIS_DIR = $ME | path dirname
 let TOOLS_DIR = $THIS_DIR | path join tools
 
 def main [prompt: string]: nothing -> nothing {
-  let tools = (
+  let tools = find-tools
+  let tool_manifests = $tools | get manifest
+
+  mut context = [{
+    role: "user",
+    content: $prompt
+  }]
+  mut finished = false
+
+  while (not $finished) {
+    let payload = {
+      model: $MODEL
+      messages: $context
+      stream: false
+      tools: $tool_manifests
+    }
+    "Processing..." | log verbose
+    let response = $payload | post-chat
+    $context = ($context | append $response.message)
+
+    if ($response.message.content | is-not-empty) {
+      $response.message.content | print
+    }
+
+    let tool_calls = $response.message | get --optional tool_calls
+    let tool_results = if ($tool_calls | is-empty) {
+      []
+    } else {
+      $response.message.tool_calls | each { call-tool $tools }
+    }
+    $context = ($context | append $tool_results)
+    $finished = $response.done and ($tool_calls | is-empty)
+  }
+}
+
+def find-tools []: nothing -> list<record> {
+  (
     ls $TOOLS_DIR
     | where { $in.type == "file" }
     | each {|file|
@@ -27,57 +64,6 @@ def main [prompt: string]: nothing -> nothing {
       $tool | upsert "manifest" $manifest
     }
   )
-
-  let tool_manifests = $tools | get manifest
-
-  let initial_message = {
-    role: "user",
-    content: $prompt
-  }
-
-  let payload = {
-    model: "gemma4:e2b-32k",
-    messages: [$initial_message],
-    stream: false,
-    tools: $tool_manifests
-  }
-
-  "Sending query..." | print
-  let initial_response = $payload | post-chat
-
-  if ($initial_response.message.content | is-not-empty) {
-    $initial_response.message.content | print
-    return
-  }
-
-  if ($initial_response.message.tool_calls | is-empty) {
-    "Got response without content or tool calls" | print
-    $initial_response | table --expand | print
-    return
-  }
-
-  "Calling tools..." | print
-  let tool_results = (
-    $initial_response.message.tool_calls | each { call-tool $tools }
-  )
-  let new_context = [
-    $initial_message
-    {
-      role: $initial_response.message.role
-      content: $initial_response.message.content
-      tool_calls: ($initial_response.message | get --optional tool_calls | default [])
-    }
-  ] | append $tool_results
-
-  let new_payload = {
-    model: "gemma4:e2b-32k",
-    messages: $new_context,
-    stream: false,
-    tools: $tool_manifests
-  }
-
-  "Sending tool results back..." | print
-  $new_payload | post-chat | get message.content | print
 }
 
 def post-chat []: record -> record {
@@ -96,11 +82,20 @@ def call-tool [available_tools: list<record>]: record -> record {
   if ($tool | is-empty) {
     error make {msg: $"LLM tried to call tool `($call.function.name)` but no tool exists with that name."}
   }
-  let tool_result = $call.function.arguments | to json --raw | ^$tool.path
+
+  let tool_arguments = $call.function.arguments | to json
+  $"Calling `($tool.name)` with arguments:" | log verbose
+  $tool_arguments | log verbose
+  let tool_result = $tool_arguments | ^$tool.path
   let response = {
     role: "tool",
     content: $tool_result,
     tool_call_id: $call.id
   }
   $response
+}
+
+def "log verbose" []: string -> nothing {
+  $"(ansi dark_gray)($in)(ansi reset)" | print
+  ignore
 }
