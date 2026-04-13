@@ -5,17 +5,16 @@ const MODEL = "gemma4:e2b-32k"
 let THIS_DIR = $ME | path dirname
 let TOOLS_DIR = $THIS_DIR | path join tools
 
-def main [prompt: string]: nothing -> nothing {
+def main [prompt?: string]: nothing -> nothing {
   let tools = find-tools
   let tool_manifests = $tools | get manifest
 
   mut context = [{
-    role: "user",
-    content: $prompt
+    role: "user"
+    content: ($prompt | default { prompt user })
   }]
-  mut finished = false
 
-  while (not $finished) {
+  while (true) {
     let payload = {
       model: $MODEL
       messages: $context
@@ -37,7 +36,14 @@ def main [prompt: string]: nothing -> nothing {
       $response.message.tool_calls | each { call-tool $tools }
     }
     $context = ($context | append $tool_results)
-    $finished = $response.done and ($tool_calls | is-empty)
+
+    let finished = $response.done and ($tool_calls | is-empty)
+    if ($finished) {
+      let prompt = prompt user
+      $context = (
+        $context | append { role: "user", content: $prompt }
+      )
+    }
   }
 }
 
@@ -98,4 +104,8 @@ def call-tool [available_tools: list<record>]: record -> record {
 def "log verbose" []: string -> nothing {
   $"(ansi dark_gray)($in)(ansi reset)" | print
   ignore
+}
+
+def "prompt user" []: nothing -> string {
+  input "> "
 }
