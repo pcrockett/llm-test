@@ -1,7 +1,12 @@
 #!/usr/bin/env nu
 
-const ME = path self
+
+# i manually increased context window from ollama's default 4k to 32k
+# TODO: don't hard-code
+# TODO: specify context size via API
 const MODEL = "gemma4:e2b-32k"
+
+const ME = path self
 let THIS_DIR = $ME | path dirname
 let TOOLS_DIR = $THIS_DIR | path join tools
 
