@@ -7,5 +7,7 @@ export OLLAMA_HOST="http://<host_ip>:11434"
 
 response should look something like:
 
-> Based on the current temperatures, it is currently nicer in **Tulsa** (22°C) than in
-> Berlin (8°C).
+> Both locations are currently cloudy.
+> 
+> Tulsa is warmer at 22°C, while Berlin is at 7°C. Which one is "nicer" really depends
+> on your personal preference for temperature!

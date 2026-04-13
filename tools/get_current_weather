@@ -1,0 +1,22 @@
+#!/usr/bin/env -S -- nu --stdin
+
+def main [] {
+  let payload = $in | from json
+  wttr --format 1 $payload.location
+}
+
+def "main discover" [] {
+  {
+    description: "Get the current weather for a location",
+    parameters: {
+      type: "object",
+      properties: {
+        location: {
+          type: "string",
+          description: "The location to get the weather for, e.g. San Francisco, CA"
+        }
+      },
+      required: [ location ]
+    }
+  } | to json --raw | print
+}

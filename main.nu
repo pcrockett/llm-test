@@ -1,21 +1,33 @@
 #!/usr/bin/env nu
 
-use tools/get_current_weather
-
 const ME = path self
-const TOOLS = [
-  get_current_weather
-]
 let THIS_DIR = $ME | path dirname
 let TOOLS_DIR = $THIS_DIR | path join tools
 
 def main [prompt: string]: nothing -> nothing {
-  let tool_manifests = (
-    $TOOLS
+  let tools = (
+    ls $TOOLS_DIR
+    | each {|file|
+      {
+        name: ($file.name | path basename)
+        path: ($file.name | path expand)
+      }
+    }
     | each {|tool|
-      $TOOLS_DIR | path join $tool manifest.json | open
+      let discovery = (^$tool.path discover | from json)
+      let manifest = {
+        type: function
+        function: {
+          name: $tool.name
+          description: $discovery.description
+          parameters: $discovery.parameters
+        }
+      }
+      $tool | upsert "manifest" $manifest
     }
   )
+
+  let tool_manifests = $tools | get manifest
 
   let initial_message = {
     role: "user",
@@ -48,7 +60,7 @@ def main [prompt: string]: nothing -> nothing {
   }
 
   let tool_results = (
-    $initial_response.message.tool_calls | each { call-tool }
+    $initial_response.message.tool_calls | each { call-tool $tools }
   )
   let new_context = [
     $initial_message
@@ -82,15 +94,16 @@ def post-chat []: record -> record {
   )
 }
 
-def call-tool []: record -> record {
+def call-tool [available_tools: list<record>]: record -> record {
   let $call = $in
-  let result = match ($call.function.name) {
-    get_current_weather => { get_current_weather $call.function.arguments }
-    $x => { error make {msg: $"LLM tried to call tool `($x)` but no tool exists with that name."} }
+  let tool = $available_tools | where { $in.name == $call.function.name } | first
+  if ($tool | is-empty) {
+    error make {msg: $"LLM tried to call tool `($call.function.name)` but no tool exists with that name."}
   }
+  let tool_result = $call.function.arguments | to json --raw | ^$tool.path
   let response = {
     role: "tool",
-    content: $result,
+    content: $tool_result,
     tool_call_id: $call.id
   }
   $response
