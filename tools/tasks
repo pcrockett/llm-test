@@ -1,0 +1,39 @@
+#!/usr/bin/env -S -- nu --stdin
+
+def main [] {
+  let payload = $in | from json
+  let task_json = match ($payload.view) {
+    focus => { (^tw export focus) }
+    upkeep => { (^tw export upkeep) }
+    schedule => { (^tw export schedule) }
+    $x => {
+      error make {msg: $"Unrecognized view: `($x)`"}
+    }
+  }
+  (
+    # TODO: parse due and scheduled dates and render them with nushell's default
+    # relative output (i.e. "N weeks"). the llm might be able to handle this much better
+    # than a timestamp.
+    $task_json
+    | from json
+    | select --optional description tags impact urgency due scheduled project depends
+    | to json
+  )
+}
+
+def "main discover" [] {
+  {
+    description: "Get different views of my task database"
+    parameters: {
+      type: "object"
+      properties: {
+        view: {
+          type: "string"
+          enum: [ focus upkeep schedule ]
+          description: "Choose the task view: 'focus' for high urgency / high impact tasks; 'upkeep' for high urgency / low impact tasks; and 'schedule' for low urgency / high impact tasks."
+        }
+      }
+      required: [ view ]
+    }
+  } | to json --raw | print
+}
