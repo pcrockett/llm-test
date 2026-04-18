@@ -1,5 +1,18 @@
 #!/usr/bin/env -S -- nu --stdin
 
+const TASK_PROPS = [
+  depends
+  description
+  due
+  impact
+  postpone_count
+  project
+  notes
+  scheduled
+  tags
+  urgency
+]
+
 def main [] {
   let payload = $in | from json
   let task_json = match ($payload.view) {
@@ -16,7 +29,7 @@ def main [] {
     # than a timestamp.
     $task_json
     | from json
-    | select --optional description tags impact urgency due scheduled project depends
+    | select --optional ...$TASK_PROPS
     | to json
   )
 }

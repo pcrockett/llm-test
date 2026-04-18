@@ -1,5 +1,4 @@
-#!/usr/bin/env nu
-
+#!/usr/bin/env -S -- nu --stdin
 
 # i manually increased context window from ollama's default 4k to 32k
 # TODO: don't hard-code
@@ -10,7 +9,8 @@ const ME = path self
 let THIS_DIR = $ME | path dirname
 let TOOLS_DIR = $THIS_DIR | path join tools
 
-def main [prompt?: string]: nothing -> nothing {
+def main [prompt?: string, --stdin]: nothing -> nothing {
+  let prompt = if $stdin { $in } else { $prompt }
   let tools = find-tools
   let tool_manifests = $tools | get manifest
 
